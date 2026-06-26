@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Intouch Sales Leaderboard</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Oswald:wght@500;600;700&display=swap');
+
+:root {
+  --gold:   #FFD700; --silver: #C0C0C0; --bronze: #CD7F32;
+  --green:  #00E676; --blue:   #2979FF; --purple: #AA00FF;
+  --bg:     #06090f; --card:   #0c1422; --card2:  #101c30;
+  --border: #1a2d50; --text:   #dde3f0; --muted:  #4a5e7a;
+}
+* { box-sizing:border-box; margin:0; padding:0; }
+html,body { width:100%; height:100%; overflow:hidden; background:var(--bg); font-family:'Inter',sans-serif; color:var(--text); }
+
+/* ── LAYOUT ── */
+.screen { width:100vw; height:100vh; display:grid; grid-template-rows:auto auto 1fr auto; }
+
+/* ── HEADER ── */
+header {
+  background:linear-gradient(90deg,#040a19,#08132e,#0a1a45);
+  border-bottom:2px solid var(--border);
+  padding:12px 36px; display:flex; align-items:center; justify-content:space-between;
+}
+.logo-badge {
+  width:46px; height:46px; border-radius:12px; flex-shrink:0;
+  background:linear-gradient(135deg,#2979FF,#651FFF);
+  display:flex; align-items:center; justify-content:center;
+  font-family:'Oswald',sans-serif; font-size:1.1rem; font-weight:700; color:white;
+  box-shadow:0 0 20px rgba(41,121,255,0.45);
+}
+.title-area { margin-left:16px; }
+.title-area h1 { font-family:'Oswald',sans-serif; font-size:1.8rem; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:white; }
+.title-area .sub { font-size:0.72rem; color:var(--muted); letter-spacing:1px; text-transform:uppercase; margin-top:1px; }
+.live-dot { display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--green); margin-right:7px; animation:pulse 1.5s ease-in-out infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.7)} }
+
+.hstats { display:flex; gap:0; align-items:center; }
+.hstat { text-align:center; padding:0 28px; border-left:1px solid var(--border); }
+.hstat .val { font-family:'Oswald',sans-serif; font-size:1.9rem; font-weight:600; line-height:1; }
+.hstat .lbl { font-size:0.65rem; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-top:2px; }
+
+.clock-wrap { text-align:right; }
+.clock { font-family:'Oswald',sans-serif; font-size:1.9rem; font-weight:600; color:white; }
+.clock-date { font-size:0.68rem; color:var(--muted); text-transform:uppercase; letter-spacing:1px; }
+
+/* ── VIEW TABS ── */
+.view-bar {
+  background:#080e1c; border-bottom:1px solid var(--border);
+  display:flex; align-items:center; gap:0; padding:0 36px;
+}
+.view-btn {
+  padding:10px 28px; font-family:'Oswald',sans-serif; font-size:0.9rem; font-weight:600;
+  letter-spacing:1.5px; text-transform:uppercase; cursor:pointer;
+  border:none; background:none; color:var(--muted); position:relative;
+  border-bottom:3px solid transparent; transition:all .2s;
+}
+.view-btn.active { color:white; border-bottom-color:var(--blue); }
+.view-btn:hover:not(.active) { color:var(--text); }
+
+.period-bar {
+  display:flex; align-items:center; gap:8px; margin-left:auto; padding:8px 0;
+}
+.period-btn {
+  padding:5px 14px; border-radius:20px; font-size:0.72rem; font-weight:700;
+  letter-spacing:.5px; cursor:pointer; border:1px solid var(--border);
+  background:transparent; color:var(--muted); transition:all .2s; text-transform:uppercase;
+}
+.period-btn.active { background:var(--blue); border-color:var(--blue); color:white; }
+.period-btn:hover:not(.active) { border-color:var(--text); color:var(--text); }
+
+/* ── BODY ── */
+.body { display:grid; grid-template-columns:1.2fr 0.8fr; gap:18px; padding:16px 36px; overflow:hidden; }
+
+/* ── LEADERBOARD ── */
+.left { display:flex; flex-direction:column; overflow:hidden; }
+.lb-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+.lb-title { font-family:'Oswald',sans-serif; font-size:0.85rem; letter-spacing:2px; text-transform:uppercase; color:var(--muted); }
+.page-dots { display:flex; gap:5px; align-items:center; }
+.pdot { width:6px; height:6px; border-radius:50%; background:var(--muted); transition:all .3s; }
+.pdot.active { background:var(--blue); width:18px; border-radius:3px; }
+
+.leaderboard { flex:1; display:flex; flex-direction:column; gap:5px; overflow:hidden; }
+
+.agent-row {
+  display:flex; align-items:center; gap:12px;
+  background:var(--card); border-radius:11px; padding:9px 14px;
+  border:1px solid transparent; position:relative; overflow:hidden;
+  animation:slideIn .4s ease both;
+}
+.agent-row.rank-1 { border-color:rgba(255,215,0,.2); background:linear-gradient(90deg,rgba(255,215,0,.05),var(--card)); animation:slideIn .4s ease both, goldPulse 3s ease-in-out infinite 1s; }
+.agent-row.rank-2 { border-color:rgba(192,192,192,.15); }
+.agent-row.rank-3 { border-color:rgba(205,127,50,.15); }
+
+@keyframes slideIn { from{opacity:0;transform:translateX(-16px)} to{opacity:1;transform:translateX(0)} }
+@keyframes goldPulse { 0%,100%{box-shadow:0 0 0 rgba(255,215,0,0)} 50%{box-shadow:0 0 16px rgba(255,215,0,.12)} }
+
+.rank-badge {
+  width:34px; height:34px; border-radius:50%; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+  font-family:'Oswald',sans-serif; font-size:1rem; font-weight:700;
+}
+.rank-1 .rank-badge { background:radial-gradient(circle,#FFD700,#B8860B); color:#1a1000; font-size:1.25rem; }
+.rank-2 .rank-badge { background:radial-gradient(circle,#E8E8E8,#9E9E9E); color:#111; }
+.rank-3 .rank-badge { background:radial-gradient(circle,#D4A55A,#8B5E2E); color:#1a0d00; }
+.rank-other .rank-badge { background:var(--card2); color:var(--muted); border:1px solid var(--border); font-size:.88rem; }
+
+.agent-info { flex:1; min-width:0; }
+.agent-name { font-weight:700; font-size:.92rem; color:white; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.rank-1 .agent-name { font-size:1rem; }
+.agent-meta { font-size:.65rem; color:var(--muted); margin-top:1px; }
+
+.bar-col { flex:1; min-width:60px; max-width:140px; }
+.bar-bg { height:5px; background:#0a1224; border-radius:99px; overflow:hidden; }
+.bar-fill { height:100%; border-radius:99px; transition:width 1.2s cubic-bezier(.4,0,.2,1); width:0%; }
+.rank-1 .bar-fill  { background:linear-gradient(90deg,#B8860B,#FFD700); }
+.rank-2 .bar-fill  { background:linear-gradient(90deg,#9E9E9E,#E8E8E8); }
+.rank-3 .bar-fill  { background:linear-gradient(90deg,#8B5E2E,#D4A55A); }
+.rank-other .bar-fill { background:linear-gradient(90deg,#1565C0,#2979FF); }
+
+.score-col { text-align:right; flex-shrink:0; min-width:38px; }
+.score-val { font-family:'Oswald',sans-serif; font-size:1.5rem; font-weight:600; color:white; line-height:1; }
+.rank-1 .score-val { font-size:1.75rem; color:var(--gold); }
+.rank-2 .score-val { color:var(--silver); }
+.rank-3 .score-val { color:var(--bronze); }
+.score-lbl { font-size:.58rem; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; }
+
+/* ── RIGHT PANEL ── */
+.right { display:flex; flex-direction:column; gap:12px; overflow:hidden; }
+
+.card { background:var(--card); border-radius:13px; padding:16px 20px; border:1px solid var(--border); }
+.card h3 { font-family:'Oswald',sans-serif; font-size:.75rem; letter-spacing:2px; text-transform:uppercase; color:var(--muted); margin-bottom:12px; }
+
+/* podium */
+.podium { display:flex; align-items:flex-end; justify-content:center; gap:6px; height:105px; }
+.pod { display:flex; flex-direction:column; align-items:center; gap:4px; }
+.pod-name { font-size:.68rem; font-weight:700; color:var(--text); text-align:center; max-width:85px; line-height:1.2; }
+.pod-num  { font-family:'Oswald',sans-serif; font-size:1.1rem; font-weight:700; }
+.pod-block { width:66px; border-radius:7px 7px 0 0; display:flex; align-items:flex-start; justify-content:center; padding-top:5px; font-family:'Oswald',sans-serif; font-size:1.1rem; font-weight:700; }
+.p1 .pod-block { height:78px; background:linear-gradient(180deg,#FFD700,#B8860B); color:#1a1000; }
+.p2 .pod-block { height:56px; background:linear-gradient(180deg,#E8E8E8,#9E9E9E); color:#111; }
+.p3 .pod-block { height:42px; background:linear-gradient(180deg,#D4A55A,#8B5E2E); color:#1a0d00; }
+.p1 .pod-num { color:var(--gold); } .p2 .pod-num { color:var(--silver); } .p3 .pod-num { color:var(--bronze); }
+
+/* channel */
+.ch-row { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+.ch-row:last-child { margin-bottom:0; }
+.ch-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+.ch-lbl { font-size:.78rem; flex:1; }
+.ch-bg { width:80px; height:5px; background:#0a1224; border-radius:99px; overflow:hidden; }
+.ch-bar { height:100%; border-radius:99px; }
+.ch-num { font-family:'Oswald',sans-serif; font-size:.95rem; min-width:28px; text-align:right; }
+
+/* mini list */
+.mini-row { display:flex; align-items:center; justify-content:space-between; padding:5px 0; border-bottom:1px solid var(--card2); }
+.mini-row:last-child { border-bottom:none; }
+.mini-name { font-size:.74rem; font-weight:600; }
+.mini-num  { font-family:'Oswald',sans-serif; font-size:.95rem; color:var(--green); }
+
+/* metric pill */
+.metrics { display:flex; gap:10px; flex-wrap:wrap; }
+.metric { background:var(--card2); border-radius:8px; padding:10px 14px; flex:1; min-width:80px; }
+.metric .mv { font-family:'Oswald',sans-serif; font-size:1.4rem; font-weight:600; }
+.metric .ml { font-size:.62rem; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; margin-top:2px; }
+
+/* ── TICKER ── */
+footer {
+  background:#040810; border-top:1px solid var(--border);
+  height:34px; display:flex; align-items:center; overflow:hidden;
+}
+.tk-label { background:var(--blue); color:white; font-size:.67rem; font-weight:700; letter-spacing:1px; padding:0 16px 0 20px; height:100%; display:flex; align-items:center; text-transform:uppercase; flex-shrink:0; clip-path:polygon(0 0,calc(100% - 8px) 0,100% 50%,calc(100% - 8px) 100%,0 100%); }
+.tk-track { flex:1; overflow:hidden; height:100%; }
+.tk-inner { display:flex; align-items:center; gap:50px; white-space:nowrap; height:100%; animation:ticker 50s linear infinite; }
+@keyframes ticker { 0%{transform:translateX(100vw)} 100%{transform:translateX(-100%)} }
+.tk-item { font-size:.74rem; }
+.tk-item .tn { color:var(--green); font-weight:700; }
+.tk-sep { color:var(--muted); margin:0 6px; }
+</style>
+</head>
+<body>
+
+<div class="screen" id="mainScreen">
+
+<!-- HEADER -->
+<header>
+  <div style="display:flex;align-items:center;">
+    <div class="logo-badge">FH</div>
+    <div class="title-area">
+      <h1><span class="live-dot"></span>Intouch Sales Leaderboard</h1>
+      <div class="sub" id="dateRange">Intouch Team · Live</div>
+      <div id="liveStatus" style="font-size:.7rem;margin-top:2px;color:#555;">⏳ connecting…</div>
+    </div>
+  </div>
+  <div class="hstats">
+    <div class="hstat"><div class="val" style="color:var(--green);" id="hTotal">—</div><div class="lbl">Total Sales</div></div>
+  </div>
+  <div class="clock-wrap">
+    <div class="clock" id="clock">--:--:--</div>
+    <div class="clock-date" id="clockDate"></div>
+  </div>
+</header>
+
+<!-- VIEW TABS -->
+<div class="view-bar">
+  <button class="view-btn active" onclick="setView('alltime',event)">🏆 All-Time</button>
+  <button class="view-btn" onclick="setView('monthly',event)">📅 Monthly</button>
+  <button class="view-btn" onclick="setView('weekly',event)">📆 Weekly</button>
+  <button class="view-btn" onclick="setView('daily',event)">⚡ Today</button>
+  <div class="period-bar" id="periodBar"></div>
+</div>
+
+<!-- BODY -->
+<div class="body">
+
+  <!-- LEFT: Leaderboard -->
+  <div class="left">
+    <div class="lb-header">
+      <div class="lb-title" id="lbTitle">All-Time Rankings</div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div class="page-dots" id="pageDots"></div>
+        <div style="font-size:.68rem;color:var(--muted);" id="pageInfo">Page 1</div>
+      </div>
+    </div>
+    <div class="leaderboard" id="leaderboard"></div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="right">
+
+    <div class="card">
+      <h3>🥇 Top 3 Podium</h3>
+      <div class="podium">
+        <div class="pod p2"><div class="pod-name" id="p2n">—</div><div class="pod-num" id="p2s">—</div><div class="pod-block">2</div></div>
+        <div class="pod p1"><div class="pod-name" id="p1n">—</div><div class="pod-num" id="p1s">—</div><div class="pod-block">👑</div></div>
+        <div class="pod p3"><div class="pod-name" id="p3n">—</div><div class="pod-num" id="p3s">—</div><div class="pod-block">3</div></div>
+      </div>
+    </div>
+
+    <div class="card" id="channelCard">
+      <h3>📡 By Channel</h3>
+      <div id="channelBreakdown"></div>
+    </div>
+
+    <div class="card">
+      <h3>📊 Period Stats</h3>
+      <div class="metrics" id="periodMetrics"></div>
+    </div>
+
+    <div class="card" style="flex:1;overflow:hidden;">
+      <h3 id="rightListTitle">🔥 Top Performers</h3>
+      <div id="rightList"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- TICKER -->
+<footer>
+  <div class="tk-label">🔥 Live</div>
+  <div class="tk-track"><div class="tk-inner" id="ticker"></div></div>
+</footer>
+
+</div>
+
+<script>
+// ─── CONFIG ──────────────────────────────────────────────────────────────────
+// Sheet ID for "Sales IDs" Google Sheet — Intouch Only tab
+// Data is pushed to this site as a static file by a Google Apps Script timer.
+// See apps-script.js for the script that runs every 5 minutes.
+const CSV_URL = '/data.csv';
+
+// ─── FUNNEL DATA (Contact Rate & Conversion Rate, keyed to calendar week start)
+// Leaderboard weeks start 3/16/2026 (Wk 1). Funnel weeks start 2/23 (Funnel Wk 1).
+// Leaderboard Wk N = Funnel Wk (N+3). Mapping corrected below.
+const FUNNEL_DATA = {
+  alltime: { contact_rate: '5.5%', conversion_rate: '20.4%' },
+  monthly: {
+    'February': { contact_rate: '11.0%', conversion_rate: '0.9%' },
+    'March':    { contact_rate: '6.5%',  conversion_rate: '12.3%' },
+    'April':    { contact_rate: '6.2%',  conversion_rate: '15.4%' },
+    'May':      { contact_rate: '4.7%',  conversion_rate: '27.6%' },
+    'June':     { contact_rate: '4.7%',  conversion_rate: '28.6%' },
+  },
+  // Leaderboard Wk 1=3/16, Wk2=3/23, Wk3=3/30, Wk4=4/6, Wk5=4/13, Wk6=4/20,
+  // Wk7=4/27, Wk8=5/4, Wk9=5/11, Wk10=5/18, Wk11=5/25, Wk12=6/1
+  weekly: {
+    'Wk 1':  { contact_rate: '5.5%',  conversion_rate: '15.6%' }, // funnel Wk 4 (3/16)
+    'Wk 2':  { contact_rate: '5.9%',  conversion_rate: '19.2%' }, // funnel Wk 5 (3/23)
+    'Wk 3':  { contact_rate: '6.2%',  conversion_rate: '21.3%' }, // funnel Wk 6 (3/30)
+    'Wk 4':  { contact_rate: '6.1%',  conversion_rate: '28.2%' }, // funnel Wk 7 (4/6)
+    'Wk 5':  { contact_rate: '6.6%',  conversion_rate: '9.5%'  }, // funnel Wk 8 (4/13)
+    'Wk 6':  { contact_rate: '5.8%',  conversion_rate: '18.8%' }, // funnel Wk 9 (4/20)
+    'Wk 7':  { contact_rate: '5.7%',  conversion_rate: '27.3%' }, // funnel Wk 10 (4/27)
+    'Wk 8':  { contact_rate: '5.1%',  conversion_rate: '26.6%' }, // funnel Wk 11 (5/4)
+    'Wk 9':  { contact_rate: '5.6%',  conversion_rate: '28.3%' }, // funnel Wk 12 (5/11)
+    'Wk 10': { contact_rate: '5.3%',  conversion_rate: '27.5%' }, // funnel Wk 13 (5/18)
+  }
+};
+
+// ─── HARDCODED FALLBACK DATA (used instantly; replaced by live data when sheet is published) ──
+const FALLBACK_AGENTS = [
+  {name:"Diego Enrique Andrino Martinez",          total:63,  months:{March:4,April:25,May:20,June:14}, weeks:{"Wk 1":4,"Wk 3":5,"Wk 4":6,"Wk 5":2,"Wk 6":3,"Wk 7":9,"Wk 8":1,"Wk 9":4,"Wk 10":12,"Wk 11":3,"Wk 12":6,"Wk 13":3,"Wk 14":4,"Wk 15":1}},
+  {name:"Diego Leonardo Guerrero Colmenares",      total:60,  months:{March:1,April:22,May:24,June:13}, weeks:{"Wk 2":1,"Wk 3":4,"Wk 4":8,"Wk 5":2,"Wk 6":3,"Wk 7":6,"Wk 8":3,"Wk 9":11,"Wk 10":6,"Wk 11":3,"Wk 12":5,"Wk 13":2,"Wk 14":3,"Wk 15":3}},
+  {name:"Hugo Alejandro Garcia Aguilar",           total:51,  months:{March:2,April:23,May:9,June:17},  weeks:{"Wk 2":2,"Wk 3":4,"Wk 4":7,"Wk 5":3,"Wk 6":7,"Wk 7":3,"Wk 8":1,"Wk 9":3,"Wk 10":1,"Wk 11":3,"Wk 12":10,"Wk 13":1,"Wk 14":4,"Wk 15":2}},
+  {name:"Ivan Daniel Gomez Manueles",              total:50,  months:{March:4,April:24,May:5,June:17},  weeks:{"Wk 1":4,"Wk 3":5,"Wk 4":9,"Wk 5":2,"Wk 6":2,"Wk 7":6,"Wk 8":1,"Wk 9":3,"Wk 11":1,"Wk 12":12,"Wk 13":2,"Wk 14":1,"Wk 15":2}},
+  {name:"Jose Miguel Reyes Menendez",              total:50,  months:{March:1,April:17,May:23,June:9},  weeks:{"Wk 2":1,"Wk 3":2,"Wk 4":4,"Wk 5":7,"Wk 6":1,"Wk 7":3,"Wk 8":2,"Wk 9":4,"Wk 10":8,"Wk 11":9,"Wk 12":2,"Wk 13":1,"Wk 14":3,"Wk 15":3}},
+  {name:"Alexis Ivan Racancoj Cabrera",            total:50,  months:{April:18,May:14,June:18},         weeks:{"Wk 3":4,"Wk 4":2,"Wk 5":6,"Wk 6":5,"Wk 7":2,"Wk 8":5,"Wk 9":4,"Wk 10":2,"Wk 11":2,"Wk 12":9,"Wk 13":4,"Wk 14":2,"Wk 15":3}},
+  {name:"Iris Raquel Polo Lopez",                  total:41,  months:{March:3,April:15,May:11,June:12}, weeks:{"Wk 1":1,"Wk 2":2,"Wk 3":2,"Wk 4":6,"Wk 5":3,"Wk 7":5,"Wk 8":2,"Wk 10":6,"Wk 11":2,"Wk 12":6,"Wk 13":2,"Wk 14":2,"Wk 15":2}},
+  {name:"Byron Carlos Paniagua Galvez",            total:35,  months:{April:9,May:15,June:11},          weeks:{"Wk 5":1,"Wk 6":2,"Wk 7":7,"Wk 8":1,"Wk 9":7,"Wk 10":2,"Wk 11":4,"Wk 12":2,"Wk 13":4,"Wk 14":2,"Wk 15":3}},
+  {name:"Rosa Lisbeth Lopez Gonzalez",             total:32,  months:{April:10,May:12,June:10},         weeks:{"Wk 3":2,"Wk 4":1,"Wk 5":2,"Wk 6":3,"Wk 7":2,"Wk 8":6,"Wk 9":2,"Wk 10":4,"Wk 12":7,"Wk 13":2,"Wk 14":1}},
+  {name:"Erik Francisco Valenzuela Corzo",         total:32,  months:{April:12,May:9,June:11},          weeks:{"Wk 3":1,"Wk 4":7,"Wk 6":2,"Wk 7":3,"Wk 8":1,"Wk 9":2,"Wk 10":2,"Wk 11":3,"Wk 12":3,"Wk 13":4,"Wk 14":1,"Wk 15":3}},
+  {name:"Indira Escarleth Castellanos Hernandez",  total:28,  months:{April:5,May:10,June:13},          weeks:{"Wk 6":2,"Wk 7":4,"Wk 8":1,"Wk 9":3,"Wk 10":2,"Wk 11":3,"Wk 12":7,"Wk 13":3,"Wk 14":2,"Wk 15":1}},
+  {name:"Cristian Ruben Anleu De La Cruz",         total:27,  months:{April:5,May:14,June:8},           weeks:{"Wk 5":1,"Wk 6":4,"Wk 7":1,"Wk 8":2,"Wk 9":6,"Wk 10":3,"Wk 11":2,"Wk 12":5,"Wk 13":1,"Wk 14":2}},
+  {name:"Edwin Josue Sontay Rodriguez",            total:27,  months:{April:2,May:14,June:11},          weeks:{"Wk 6":1,"Wk 7":1,"Wk 8":5,"Wk 9":1,"Wk 10":7,"Wk 11":1,"Wk 12":6,"Wk 13":1,"Wk 15":4}},
+  {name:"Joseline Ivanne Cazali Alonzo",           total:27,  months:{April:1,May:20,June:6},           weeks:{"Wk 6":1,"Wk 7":1,"Wk 8":6,"Wk 9":3,"Wk 10":4,"Wk 11":6,"Wk 12":3,"Wk 13":2,"Wk 14":1}},
+  {name:"Jorge Andres Aceituno Ramirez",           total:26,  months:{April:3,May:11,June:12},          weeks:{"Wk 5":2,"Wk 6":1,"Wk 7":1,"Wk 8":1,"Wk 9":2,"Wk 10":1,"Wk 11":6,"Wk 12":7,"Wk 13":1,"Wk 14":2,"Wk 15":2}},
+  {name:"Jordi Rolando Uz Lima",                   total:26,  months:{April:1,May:9,June:16},           weeks:{"Wk 7":1,"Wk 8":2,"Wk 9":5,"Wk 10":1,"Wk 11":1,"Wk 12":7,"Wk 13":2,"Wk 14":4,"Wk 15":3}},
+  {name:"Jose Antonio Saguil Alvarado",            total:25,  months:{April:3,May:13,June:9},           weeks:{"Wk 5":1,"Wk 6":1,"Wk 7":1,"Wk 8":5,"Wk 10":5,"Wk 11":3,"Wk 12":5,"Wk 13":2,"Wk 14":1,"Wk 15":1}},
+  {name:"Sebastian Salguero Melendez",             total:25,  months:{April:3,May:13,June:9},           weeks:{"Wk 5":1,"Wk 6":2,"Wk 7":2,"Wk 8":1,"Wk 10":10,"Wk 12":4,"Wk 13":4,"Wk 15":1}},
+  {name:"Wendy Elizabeth Alvarado Juarez",         total:22,  months:{April:6,May:11,June:5},           weeks:{"Wk 5":1,"Wk 6":4,"Wk 7":1,"Wk 8":4,"Wk 9":3,"Wk 10":4,"Wk 12":3,"Wk 13":1,"Wk 15":1}},
+  {name:"Victor Ruben Diaz Carrillo",              total:22,  months:{April:4,May:8,June:10},           weeks:{"Wk 6":4,"Wk 8":1,"Wk 9":2,"Wk 10":2,"Wk 11":3,"Wk 12":6,"Wk 13":2,"Wk 14":2}},
+  {name:"Fernanda Maria Cabrera Garcia",           total:22,  months:{May:10,June:12},                  weeks:{"Wk 9":3,"Wk 10":4,"Wk 11":3,"Wk 12":2,"Wk 13":5,"Wk 14":3,"Wk 15":2}},
+  {name:"Marvin Eduardo Estrada Tejeda",           total:21,  months:{April:3,May:5,June:13},           weeks:{"Wk 5":1,"Wk 6":2,"Wk 7":1,"Wk 8":1,"Wk 9":1,"Wk 10":1,"Wk 11":1,"Wk 12":7,"Wk 13":2,"Wk 14":2,"Wk 15":2}},
+  {name:"Walfred Estuardo Aguilar Bejarano",       total:21,  months:{April:2,May:3,June:16},           weeks:{"Wk 6":1,"Wk 7":1,"Wk 8":1,"Wk 9":2,"Wk 12":4,"Wk 13":3,"Wk 14":3,"Wk 15":6}},
+  {name:"Alejandro Jose Soto Sandoval",            total:21,  months:{May:14,June:7},                   weeks:{"Wk 7":1,"Wk 8":2,"Wk 9":4,"Wk 10":5,"Wk 11":2,"Wk 13":2,"Wk 14":2,"Wk 15":3}},
+  {name:"Linsay Stancy Chin Espinoza",             total:20,  months:{April:8,May:5,June:7},            weeks:{"Wk 5":1,"Wk 6":5,"Wk 7":2,"Wk 8":1,"Wk 9":3,"Wk 11":1,"Wk 12":3,"Wk 13":2,"Wk 14":2}},
+  {name:"Jimmy Alexander Canel Marroquin",         total:20,  months:{April:3,May:9,June:8},            weeks:{"Wk 6":3,"Wk 7":1,"Wk 9":2,"Wk 10":4,"Wk 11":2,"Wk 12":1,"Wk 13":2,"Wk 14":2,"Wk 15":3}},
+  {name:"Shirley Annelli Noriega Castillo",        total:20,  months:{April:2,May:8,June:10},           weeks:{"Wk 7":3,"Wk 8":3,"Wk 9":1,"Wk 10":2,"Wk 11":1,"Wk 12":4,"Wk 13":3,"Wk 14":2,"Wk 15":1}},
+  {name:"Maria Lourdes Morales Avila",             total:19,  months:{April:3,May:7,June:9},            weeks:{"Wk 5":1,"Wk 6":1,"Wk 7":1,"Wk 8":4,"Wk 9":1,"Wk 10":2,"Wk 12":4,"Wk 13":3,"Wk 14":2}},
+  {name:"Jose Carlos Camey Espino",               total:18,  months:{April:2,May:7,June:9},            weeks:{"Wk 5":1,"Wk 6":1,"Wk 7":1,"Wk 8":1,"Wk 9":2,"Wk 10":1,"Wk 11":2,"Wk 12":5,"Wk 13":2,"Wk 14":1,"Wk 15":1}},
+  {name:"Rodrigo Alberto Longo Marroquin",         total:17,  months:{May:5,June:12},                   weeks:{"Wk 8":1,"Wk 9":3,"Wk 11":1,"Wk 12":3,"Wk 13":3,"Wk 14":5,"Wk 15":1}},
+  {name:"Nifergy Graciela Vallesillos Suriano",    total:17,  months:{May:2,June:15},                   weeks:{"Wk 10":2,"Wk 12":4,"Wk 13":6,"Wk 14":3,"Wk 15":2}},
+  {name:"Ingrid Aracely Ortiz Cano",              total:15,  months:{May:6,June:9},                    weeks:{"Wk 9":4,"Wk 10":2,"Wk 12":2,"Wk 13":2,"Wk 14":5}},
+  {name:"Mauricio Alejandro Citalan De Leon",      total:15,  months:{May:4,June:11},                   weeks:{"Wk 9":3,"Wk 11":1,"Wk 12":2,"Wk 13":2,"Wk 14":3,"Wk 15":4}},
+  {name:"Juan Pablo Escobar Lemus",               total:14,  months:{May:6,June:8},                    weeks:{"Wk 9":1,"Wk 10":5,"Wk 12":3,"Wk 13":2,"Wk 14":3}},
+  {name:"Edgar Roberto Molina De La Rosa",         total:12,  months:{May:5,June:7},                    weeks:{"Wk 8":1,"Wk 10":1,"Wk 11":3,"Wk 12":1,"Wk 13":1,"Wk 14":4,"Wk 15":1}},
+  {name:"Juan Jose Chuy Cutzal",                  total:9,   months:{May:4,June:5},                    weeks:{"Wk 9":1,"Wk 10":1,"Wk 11":2,"Wk 12":2,"Wk 13":2,"Wk 14":1}},
+  {name:"Angel De Jesus Valle-Velasquez",          total:7,   months:{May:4,June:3},                    weeks:{"Wk 9":2,"Wk 11":2,"Wk 12":1,"Wk 14":1,"Wk 15":1}},
+  {name:"William Eduardo Hernandez Miranda",       total:5,   months:{April:3,May:1,June:1},            weeks:{"Wk 5":2,"Wk 7":1,"Wk 10":1,"Wk 12":1}},
+  {name:"Kevin Alexander Ixen Tzirin",             total:2,   months:{May:2},                           weeks:{"Wk 10":2}},
+  {name:"Kevin Eduardo Ordonez Estrada",           total:2,   months:{May:1,June:1},                    weeks:{"Wk 10":1,"Wk 12":1}},
+];
+const FALLBACK_CHANNELS = { 'Outbound':891, 'Inbound':93, 'SMS':32 };
+
+// ─── WEEK BOUNDARIES ─────────────────────────────────────────────────────────
+// Each entry is the Monday start date (UTC midnight) of that leaderboard week.
+const WEEK_STARTS = [
+  { key:'Wk 1',  label:'Wk 1',  dates:'Mar 16–22',   ms: Date.UTC(2026,2,16) },
+  { key:'Wk 2',  label:'Wk 2',  dates:'Mar 23–29',   ms: Date.UTC(2026,2,23) },
+  { key:'Wk 3',  label:'Wk 3',  dates:'Mar 30–Apr 5',ms: Date.UTC(2026,2,30) },
+  { key:'Wk 4',  label:'Wk 4',  dates:'Apr 6–12',    ms: Date.UTC(2026,3,6)  },
+  { key:'Wk 5',  label:'Wk 5',  dates:'Apr 13–19',   ms: Date.UTC(2026,3,13) },
+  { key:'Wk 6',  label:'Wk 6',  dates:'Apr 20–26',   ms: Date.UTC(2026,3,20) },
+  { key:'Wk 7',  label:'Wk 7',  dates:'Apr 27–May 3',ms: Date.UTC(2026,3,27) },
+  { key:'Wk 8',  label:'Wk 8',  dates:'May 4–10',    ms: Date.UTC(2026,4,4)  },
+  { key:'Wk 9',  label:'Wk 9',  dates:'May 11–17',   ms: Date.UTC(2026,4,11) },
+  { key:'Wk 10', label:'Wk 10', dates:'May 18–24',   ms: Date.UTC(2026,4,18) },
+  { key:'Wk 11', label:'Wk 11', dates:'May 25–31',   ms: Date.UTC(2026,4,25) },
+  { key:'Wk 12', label:'Wk 12', dates:'Jun 1–7',     ms: Date.UTC(2026,5,1)  },
+  { key:'Wk 13', label:'Wk 13', dates:'Jun 8–14',    ms: Date.UTC(2026,5,8)  },
+  { key:'Wk 14', label:'Wk 14', dates:'Jun 15–21',   ms: Date.UTC(2026,5,15) },
+  { key:'Wk 15', label:'Wk 15', dates:'Jun 22–28',   ms: Date.UTC(2026,5,22) },
+];
+
+const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+// ─── CSV PARSING ─────────────────────────────────────────────────────────────
+function parseCSVLine(line) {
+  const result = [];
+  let cur = '', inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (c === '"') {
+      if (inQ && line[i+1] === '"') { cur += '"'; i++; }
+      else { inQ = !inQ; }
+    } else if (c === ',' && !inQ) {
+      result.push(cur.trim()); cur = '';
+    } else {
+      cur += c;
+    }
+  }
+  result.push(cur.trim());
+  return result;
+}
+
+function parseDate(raw) {
+  if (!raw) return null;
+  raw = raw.trim().replace(/\s+/g, '');
+  // Handle formats: 3/19, 03/19, 3/19/2026, 3/19/26
+  const m = raw.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/);
+  if (!m) return null;
+  let month = parseInt(m[1]) - 1; // 0-indexed
+  let day   = parseInt(m[2]);
+  let year  = m[3] ? parseInt(m[3]) : 2026;
+  if (year < 100) year += 2000;
+  return Date.UTC(year, month, day);
+}
+
+function getWeekKey(dateMs) {
+  for (let i = WEEK_STARTS.length - 1; i >= 0; i--) {
+    if (dateMs >= WEEK_STARTS[i].ms) return WEEK_STARTS[i].key;
+  }
+  return null;
+}
+
+function getMonthName(dateMs) {
+  const d = new Date(dateMs);
+  return MONTH_NAMES[d.getUTCMonth()];
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function parseAgents(csvText) {
+  const lines = csvText.split('\n').filter(l => l.trim());
+  if (!lines.length) return [];
+
+  // Find header row — look for a row containing "Agent Name"
+  let headerIdx = 0;
+  for (let i = 0; i < Math.min(lines.length, 5); i++) {
+    if (lines[i].toLowerCase().includes('agent name')) { headerIdx = i; break; }
+  }
+
+  const header = parseCSVLine(lines[headerIdx]).map(h => h.toLowerCase().trim());
+  const colDate    = header.findIndex(h => h.includes('date'));
+  const colChannel = header.findIndex(h => h.includes('channel'));
+  const colAgent   = header.findIndex(h => h.includes('agent name'));
+  const colGr4vy   = header.findIndex(h => h.includes('gr4vy') || h.includes('transaction id'));
+
+  if (colAgent < 0 || colGr4vy < 0) throw new Error('Expected columns not found in sheet');
+
+  const agentMap = {}; // name -> { total, months:{}, weeks:{}, channels:{} }
+  const channelTotals = {};
+  let lastDateMs = null;
+
+  for (let i = headerIdx + 1; i < lines.length; i++) {
+    const row = parseCSVLine(lines[i]);
+    if (row.length <= colGr4vy) continue;
+
+    const rawDate  = row[colDate]  || '';
+    const channel  = (row[colChannel] || '').trim();
+    const agent    = (row[colAgent]  || '').trim();
+    const gr4vy    = (row[colGr4vy] || '').trim();
+
+    // Date carry-down
+    const parsedDate = parseDate(rawDate);
+    if (parsedDate !== null) lastDateMs = parsedDate;
+
+    // Must have agent and a valid UUID to count as a sale
+    if (!agent || !UUID_RE.test(gr4vy)) continue;
+    // Skip rows where the agent name looks like a header/label
+    if (agent.toLowerCase().includes('agent') || agent.toLowerCase().includes('name')) continue;
+
+    const dateMs = lastDateMs;
+
+    if (!agentMap[agent]) {
+      agentMap[agent] = { name: agent, total: 0, months: {}, weeks: {}, days: {}, channels: {} };
+    }
+    const a = agentMap[agent];
+    a.total++;
+
+    // Month / Week / Day
+    if (dateMs !== null) {
+      const mon = getMonthName(dateMs);
+      a.months[mon] = (a.months[mon] || 0) + 1;
+
+      const wk = getWeekKey(dateMs);
+      if (wk) a.weeks[wk] = (a.weeks[wk] || 0) + 1;
+
+      const ds = new Date(dateMs).toISOString().slice(0, 10); // "2026-06-25"
+      a.days[ds] = (a.days[ds] || 0) + 1;
+    }
+
+    // Channel
+    if (channel) {
+      a.channels[channel] = (a.channels[channel] || 0) + 1;
+      channelTotals[channel] = (channelTotals[channel] || 0) + 1;
+    }
+  }
+
+  return { agents: Object.values(agentMap), channelTotals };
+}
+
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let AGENTS = [];
+let CHANNEL_TOTALS = {};
+let ACTIVE_WEEKS = [];   // weeks that have at least one sale
+let ACTIVE_MONTHS = [];  // months that have at least one sale
+let ACTIVE_DATES = [];   // ISO date strings that have at least one sale
+let view = 'alltime';
+let period = null;
+let currentPage = 0;
+let autoTimer = null;
+const PAGE_SIZE = 10;
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+function firstName(n) { return n.trim().split(/\s+/)[0]; }
+function shortName(n) { const p = n.trim().split(/\s+/); return p.length<=2 ? n : p[0]+' '+p[1]; }
+
+function getSortKey(agent) {
+  if (view === 'alltime') return agent.total;
+  if (view === 'monthly') return agent.months[period] || 0;
+  if (view === 'weekly')  return agent.weeks[period]  || 0;
+  if (view === 'daily')   return (agent.days && agent.days[period]) || 0;
+  return 0;
+}
+
+function rankedAgents() {
+  return [...AGENTS]
+    .map(a => ({...a, _score: getSortKey(a)}))
+    .filter(a => a._score > 0)
+    .sort((a,b) => b._score - a._score);
+}
+
+// ─── RENDER LEADERBOARD ──────────────────────────────────────────────────────
+let barTimers = [];
+function renderLeaderboard(page) {
+  barTimers.forEach(clearTimeout); barTimers = [];
+  currentPage = page;
+  const ranked = rankedAgents();
+  const maxScore = ranked[0]?._score || 1;
+  const totalPages = Math.ceil(ranked.length / PAGE_SIZE);
+  const slice = ranked.slice(page * PAGE_SIZE, (page+1) * PAGE_SIZE);
+
+  document.getElementById('leaderboard').innerHTML = '';
+
+  // Empty state for daily view
+  if (slice.length === 0 && view === 'daily') {
+    const hasLiveData = AGENTS[0]?.days !== undefined;
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const isToday = period === todayStr;
+    document.getElementById('leaderboard').innerHTML = `
+      <div style="text-align:center;padding:3rem 1rem;color:#888;">
+        <div style="font-size:3rem;margin-bottom:1rem;">${isToday ? '⚡' : '📅'}</div>
+        <div style="font-size:1.4rem;color:#aaa;margin-bottom:.5rem;">
+          ${hasLiveData
+            ? (isToday ? 'No sales recorded yet today' : 'No sales on this date')
+            : 'Connecting to live sheet…'}
+        </div>
+        <div style="font-size:.95rem;color:#555;">
+          ${hasLiveData ? 'Check back as sales come in' : 'Reload the page if this persists'}
+        </div>
+      </div>`;
+    return;
+  }
+
+  slice.forEach((agent, i) => {
+    const rank = page * PAGE_SIZE + i + 1;
+    const rc = rank===1?'rank-1':rank===2?'rank-2':rank===3?'rank-3':'rank-other';
+    const medal = rank===1?'🥇':rank===2?'🥈':rank===3?'🥉':rank;
+    const pct = Math.round((agent._score/maxScore)*100);
+    const row = document.createElement('div');
+    row.className = `agent-row ${rc}`;
+    row.style.animationDelay = (i*.045)+'s';
+    row.innerHTML = `
+      <div class="rank-badge">${medal}</div>
+      <div class="agent-info">
+        <div class="agent-name">${agent.name}</div>
+        <div class="agent-meta">Rank #${rank}</div>
+      </div>
+      <div class="bar-col">
+        <div class="bar-bg"><div class="bar-fill" id="bf${rank}" style="width:0%"></div></div>
+      </div>
+      <div class="score-col">
+        <div class="score-val">${agent._score}</div>
+        <div class="score-lbl">sales</div>
+      </div>
+    `;
+    document.getElementById('leaderboard').appendChild(row);
+    const t = setTimeout(() => {
+      const el = document.getElementById('bf'+rank);
+      if (el) el.style.width = pct+'%';
+    }, 80 + i*50);
+    barTimers.push(t);
+  });
+
+  // Dots
+  const dots = document.getElementById('pageDots');
+  dots.innerHTML = '';
+  for (let p=0; p<totalPages; p++) {
+    const d = document.createElement('div');
+    d.className = 'pdot'+(p===page?' active':'');
+    dots.appendChild(d);
+  }
+  document.getElementById('pageInfo').textContent = `Page ${page+1} of ${totalPages}`;
+
+  // Podium
+  const top3 = ranked.slice(0,3);
+  document.getElementById('p1n').textContent = top3[0] ? firstName(top3[0].name) : '—';
+  document.getElementById('p1s').textContent = top3[0]?._score ?? '—';
+  document.getElementById('p2n').textContent = top3[1] ? firstName(top3[1].name) : '—';
+  document.getElementById('p2s').textContent = top3[1]?._score ?? '—';
+  document.getElementById('p3n').textContent = top3[2] ? firstName(top3[2].name) : '—';
+  document.getElementById('p3s').textContent = top3[2]?._score ?? '—';
+}
+
+// ─── CHANNEL BREAKDOWN ───────────────────────────────────────────────────────
+const CHANNEL_COLORS = { 'Outbound':'#2979FF','Inbound':'#00E676','SMS':'#AA00FF' };
+function renderChannels() {
+  const total = Object.values(CHANNEL_TOTALS).reduce((s,v)=>s+v,0) || 1;
+  const div = document.getElementById('channelBreakdown');
+  div.innerHTML = Object.entries(CHANNEL_TOTALS)
+    .sort((a,b)=>b[1]-a[1])
+    .map(([ch, n]) => {
+      const pct = Math.round(100*n/total);
+      const col = CHANNEL_COLORS[ch] || '#64b5f6';
+      return `<div class="ch-row">
+        <div class="ch-dot" style="background:${col};"></div>
+        <div class="ch-lbl">${ch}</div>
+        <div class="ch-bg"><div class="ch-bar" style="width:${pct}%;background:${col};"></div></div>
+        <div class="ch-num" style="color:${col};">${n}</div>
+      </div>`;
+    }).join('');
+}
+
+// ─── VIEW SWITCHING ──────────────────────────────────────────────────────────
+function setView(v, event) {
+  view = v; currentPage = 0;
+  document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+  if (event?.target) event.target.classList.add('active');
+
+  const bar = document.getElementById('periodBar');
+  bar.innerHTML = '';
+
+  if (v === 'monthly') {
+    ACTIVE_MONTHS.forEach((m, i) => {
+      const b = document.createElement('button');
+      b.className = 'period-btn';
+      b.textContent = m;
+      b.onclick = () => {
+        period = m;
+        document.querySelectorAll('.period-btn').forEach(x=>x.classList.remove('active'));
+        b.classList.add('active');
+        renderLeaderboard(0); updateLbTitle(); updateRightPanel();
+      };
+      bar.appendChild(b);
+    });
+    // Default to most recent month with data
+    period = ACTIVE_MONTHS[ACTIVE_MONTHS.length - 1];
+    bar.lastChild?.classList.add('active');
+    document.getElementById('lbTitle').textContent = period + ' Rankings';
+  } else if (v === 'weekly') {
+    ACTIVE_WEEKS.forEach((w, i) => {
+      const b = document.createElement('button');
+      b.className = 'period-btn';
+      b.textContent = w.key;
+      b.title = w.dates;
+      b.onclick = () => {
+        period = w.key;
+        document.querySelectorAll('.period-btn').forEach(x=>x.classList.remove('active'));
+        b.classList.add('active');
+        renderLeaderboard(0); updateLbTitle(); updateRightPanel();
+      };
+      bar.appendChild(b);
+    });
+    // Default to most recent week with data
+    const lastWk = ACTIVE_WEEKS[ACTIVE_WEEKS.length - 1];
+    period = lastWk?.key || null;
+    bar.lastChild?.classList.add('active');
+    if (lastWk) document.getElementById('lbTitle').textContent = `${lastWk.key} Rankings (${lastWk.dates})`;
+  } else if (v === 'daily') {
+    // Show last 7 days with data, default to today or most recent day
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const recentDates = ACTIVE_DATES.slice(-7);
+    recentDates.forEach(ds => {
+      const b = document.createElement('button');
+      b.className = 'period-btn';
+      const d = new Date(ds + 'T12:00:00Z');
+      const mos = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      b.textContent = ds === todayStr ? 'Today' : `${mos[d.getUTCMonth()]} ${d.getUTCDate()}`;
+      b.title = ds;
+      b.onclick = () => {
+        period = ds;
+        document.querySelectorAll('.period-btn').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        renderLeaderboard(0); updateLbTitle(); updateRightPanel();
+      };
+      bar.appendChild(b);
+    });
+    // Default to today if it has data, otherwise most recent date
+    period = ACTIVE_DATES.includes(todayStr) ? todayStr : (ACTIVE_DATES[ACTIVE_DATES.length - 1] || todayStr);
+    // Highlight the matching button
+    bar.querySelectorAll('.period-btn').forEach(b => { if (b.title === period) b.classList.add('active'); });
+    updateLbTitle();
+  } else {
+    period = null;
+    document.getElementById('lbTitle').textContent = 'All-Time Rankings';
+  }
+
+  renderLeaderboard(0);
+  updateRightPanel();
+  resetAutoCycle();
+}
+
+function updateLbTitle() {
+  if (view === 'monthly') {
+    document.getElementById('lbTitle').textContent = period + ' Rankings';
+  } else if (view === 'weekly') {
+    const wk = WEEK_STARTS.find(w => w.key === period);
+    document.getElementById('lbTitle').textContent = `${period} Rankings (${wk?.dates||''})`;
+  } else if (view === 'daily') {
+    const todayStr = new Date().toISOString().slice(0, 10);
+    if (period === todayStr) {
+      document.getElementById('lbTitle').textContent = "Today's Rankings";
+    } else if (period) {
+      const d = new Date(period + 'T12:00:00Z');
+      const mos = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      document.getElementById('lbTitle').textContent = `${mos[d.getUTCMonth()]} ${d.getUTCDate()} Rankings`;
+    }
+  }
+}
+
+// ─── RIGHT PANEL ─────────────────────────────────────────────────────────────
+function updateRightPanel() {
+  const ranked = rankedAgents();
+  const metrics = document.getElementById('periodMetrics');
+  const total = ranked.reduce((s,a) => s+a._score, 0);
+
+  // Estimate business days for avg/day (not shown for daily view)
+  const DAY_MAP = { alltime:70, March:12, April:22, May:21, June:18 };
+  const days = view==='alltime' ? DAY_MAP.alltime :
+               view==='monthly' ? (DAY_MAP[period] || 15) : 5;
+  const avg = (view === 'daily') ? null : (total > 0 ? (total/days).toFixed(1) : '—');
+
+  // Funnel metrics
+  let funnel = null;
+  if (view === 'alltime') funnel = FUNNEL_DATA.alltime;
+  else if (view === 'monthly' && period && FUNNEL_DATA.monthly[period]) funnel = FUNNEL_DATA.monthly[period];
+  else if (view === 'weekly' && period && FUNNEL_DATA.weekly[period]) funnel = FUNNEL_DATA.weekly[period];
+
+  const contactHtml = funnel ? `<div class="metric"><div class="mv" style="color:#29b6f6;">${funnel.contact_rate}</div><div class="ml">Contact Rate</div></div>` : '';
+  const convHtml    = funnel ? `<div class="metric"><div class="mv" style="color:#ab47bc;">${funnel.conversion_rate}</div><div class="ml">Conv Rate</div></div>` : '';
+
+  const avgHtml = avg !== null ? `<div class="metric"><div class="mv" style="color:#FFB300;">${avg}</div><div class="ml">Avg/Day</div></div>` : '';
+  // For daily with no live data (fallback has no days object), show a note
+  const noLiveData = view === 'daily' && total === 0 && !AGENTS[0]?.days;
+  metrics.innerHTML = noLiveData
+    ? `<div class="metric" style="grid-column:1/-1"><div class="mv" style="color:#888;font-size:1rem;">Live data loading…</div><div class="ml">Daily view requires live sheet</div></div>`
+    : `
+    <div class="metric"><div class="mv" style="color:var(--green);">${total}</div><div class="ml">Sales</div></div>
+    ${avgHtml}
+    ${contactHtml}${convHtml}
+  `;
+
+  // Right list
+  const listTitle = document.getElementById('rightListTitle');
+  const list = document.getElementById('rightList');
+  list.innerHTML = '';
+  const todayStr2 = new Date().toISOString().slice(0, 10);
+  listTitle.textContent = '🔥 ' + (view==='alltime' ? 'Top Performers Overall' : view==='daily' && period===todayStr2 ? "Today's Top Closers" : `Top in ${period}`);
+
+  ranked.slice(0,8).forEach((a,i) => {
+    const row = document.createElement('div');
+    row.className = 'mini-row';
+    row.innerHTML = `<span class="mini-name">${i+1}. ${shortName(a.name)}</span><span class="mini-num">${a._score}</span>`;
+    list.appendChild(row);
+  });
+}
+
+// ─── AUTO CYCLE ──────────────────────────────────────────────────────────────
+function resetAutoCycle() {
+  clearInterval(autoTimer);
+  autoTimer = setInterval(() => {
+    const ranked = rankedAgents();
+    const totalPages = Math.ceil(ranked.length / PAGE_SIZE);
+    renderLeaderboard((currentPage + 1) % totalPages);
+  }, 8000);
+}
+
+// ─── TV AUTO-ROTATE VIEWS ────────────────────────────────────────────────────
+let tvPhase = 0;
+let TV_PHASES = [];
+function buildTvPhases() {
+  TV_PHASES = [
+    () => { view='alltime'; period=null; document.getElementById('lbTitle').textContent='All-Time Rankings'; renderLeaderboard(0); updateRightPanel(); },
+  ];
+  // Add most recent 2 months
+  ACTIVE_MONTHS.slice(-2).forEach(m => {
+    TV_PHASES.push(() => { view='monthly'; period=m; document.getElementById('lbTitle').textContent=m+' Rankings'; renderLeaderboard(0); updateRightPanel(); });
+  });
+  // Add most recent 2 weeks with data
+  ACTIVE_WEEKS.slice(-2).forEach(w => {
+    TV_PHASES.push(() => { view='weekly'; period=w.key; document.getElementById('lbTitle').textContent=`${w.key} Rankings (${w.dates})`; renderLeaderboard(0); updateRightPanel(); });
+  });
+  // Add today if it has data
+  const todayStr = new Date().toISOString().slice(0, 10);
+  if (ACTIVE_DATES.includes(todayStr)) {
+    TV_PHASES.push(() => { view='daily'; period=todayStr; document.getElementById('lbTitle').textContent="Today's Rankings"; renderLeaderboard(0); updateRightPanel(); });
+  }
+}
+
+setInterval(() => {
+  if (!TV_PHASES.length) return;
+  tvPhase = (tvPhase + 1) % TV_PHASES.length;
+  TV_PHASES[tvPhase]();
+  const tabs = document.querySelectorAll('.view-btn');
+  tabs.forEach(t => t.classList.remove('active'));
+  if (view==='alltime') tabs[0].classList.add('active');
+  else if (view==='monthly') tabs[1].classList.add('active');
+  else if (view==='weekly') tabs[2].classList.add('active');
+  else if (view==='daily') tabs[3]?.classList.add('active');
+}, 24000);
+
+// ─── TICKER ──────────────────────────────────────────────────────────────────
+function buildTicker() {
+  const tk = document.getElementById('ticker');
+  const sorted = [...AGENTS].sort((a,b) => b.total - a.total);
+  const total = AGENTS.reduce((s,a) => s+a.total, 0);
+  const leader = sorted[0];
+  const msgs = [
+    ...sorted.slice(0,12).map(a => `<span class="tk-item">🏅 <span class="tn">${firstName(a.name)}</span> — ${a.total} all-time</span><span class="tk-sep">·</span>`),
+    `<span class="tk-item">🔥 Team total: <span class="tn">${total} confirmed sales</span></span><span class="tk-sep">·</span>`,
+    leader ? `<span class="tk-item">⭐ All-time leader: <span class="tn">${firstName(leader.name)}</span> with ${leader.total} sales!</span><span class="tk-sep">·</span>` : '',
+    `<span class="tk-item">💪 ${AGENTS.length} agents competing — keep pushing!</span><span class="tk-sep">·</span>`,
+  ].filter(Boolean);
+  tk.innerHTML = msgs.join('') + msgs.join('');
+}
+
+// ─── CLOCK ───────────────────────────────────────────────────────────────────
+function tick() {
+  const n = new Date();
+  const pad = x => String(x).padStart(2,'0');
+  document.getElementById('clock').textContent = `${pad(n.getHours())}:${pad(n.getMinutes())}:${pad(n.getSeconds())}`;
+  const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const mos=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  document.getElementById('clockDate').textContent = `${days[n.getDay()]}, ${mos[n.getMonth()]} ${n.getDate()}, ${n.getFullYear()}`;
+}
+tick(); setInterval(tick, 1000);
+
+// ─── APPLY DATA & RENDER ─────────────────────────────────────────────────────
+const MONTH_ORDER = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+function applyData(agents, channelTotals) {
+  AGENTS = agents;
+  CHANNEL_TOTALS = channelTotals;
+
+  const allWeekKeys = new Set(agents.flatMap(a => Object.keys(a.weeks)));
+  ACTIVE_WEEKS = WEEK_STARTS.filter(w => allWeekKeys.has(w.key));
+
+  const allMonthKeys = new Set(agents.flatMap(a => Object.keys(a.months)));
+  ACTIVE_MONTHS = MONTH_ORDER.filter(m => allMonthKeys.has(m));
+
+  const allDayKeys = new Set(agents.flatMap(a => Object.keys(a.days || {})));
+  ACTIVE_DATES = [...allDayKeys].sort();
+
+  const totalSales = agents.reduce((s,a) => s+a.total, 0);
+  document.getElementById('hTotal').textContent = totalSales;
+
+  if (ACTIVE_MONTHS.length) {
+    const first = ACTIVE_MONTHS[0], last = ACTIVE_MONTHS[ACTIVE_MONTHS.length-1];
+    document.getElementById('dateRange').textContent = `Intouch Team · ${first}–${last} 2026`;
+  }
+
+  renderChannels();
+  buildTvPhases();
+  buildTicker();
+  renderLeaderboard(0);
+  updateRightPanel();
+  resetAutoCycle();
+}
+
+// ─── INIT — SHOW FALLBACK INSTANTLY, UPGRADE TO LIVE DATA IF AVAILABLE ───────
+function init() {
+  // Show the screen immediately using hardcoded fallback data
+  applyData(FALLBACK_AGENTS, FALLBACK_CHANNELS);
+  document.getElementById('loadOverlay').style.display = 'none';
+  document.getElementById('mainScreen').style.display = '';
+
+  // Silently attempt to fetch live data from Google Sheets in the background
+  fetch(CSV_URL)
+    .then(res => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.text();
+    })
+    .then(text => {
+      if (!text || text.length < 100) throw new Error('Empty response');
+      const { agents, channelTotals } = parseAgents(text);
+      if (agents.length > 0) {
+        const wasDaily = view === 'daily';
+        applyData(agents, channelTotals);
+        if (wasDaily) {
+          const todayStr = new Date().toISOString().slice(0, 10);
+          period = ACTIVE_DATES.includes(todayStr) ? todayStr : (ACTIVE_DATES[ACTIVE_DATES.length - 1] || todayStr);
+          updateLbTitle(); renderLeaderboard(0); updateRightPanel();
+        }
+        const el = document.getElementById('liveStatus');
+        if (el) el.innerHTML = `<span style="color:#00e676;">● LIVE</span> · ${agents.length} agents · updated ${new Date().toLocaleTimeString()}`;
+        console.log(`Live data loaded: ${agents.length} agents, ${agents.reduce((s,a)=>s+a.total,0)} sales`);
+      }
+    })
+    .catch(err => {
+      const el = document.getElementById('liveStatus');
+      if (el) el.innerHTML = `<span style="color:#f44;">● OFFLINE</span> · cached data · <span style="color:#888;">${err.message}</span>`;
+      console.warn('Live fetch failed (showing cached data):', err.message);
+    });
+}
+
+// ─── PERIODIC LIVE REFRESH (every 5 min) ─────────────────────────────────────
+function liveRefresh() {
+  fetch(CSV_URL)
+    .then(res => { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.text(); })
+    .then(text => {
+      if (!text || text.length < 100) return;
+      const { agents, channelTotals } = parseAgents(text);
+      if (agents.length > 0) {
+        const wasDaily = view === 'daily';
+        applyData(agents, channelTotals);
+        if (wasDaily) {
+          const todayStr = new Date().toISOString().slice(0, 10);
+          period = ACTIVE_DATES.includes(todayStr) ? todayStr : (ACTIVE_DATES[ACTIVE_DATES.length - 1] || todayStr);
+          updateLbTitle(); renderLeaderboard(0); updateRightPanel();
+        }
+      }
+    })
+    .catch(() => {}); // silent
+}
+setInterval(liveRefresh, 5 * 60 * 1000); // every 5 minutes
+
+init();
+</script>
+</body>
+</html>
